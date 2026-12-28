@@ -1,29 +1,68 @@
-﻿name: Deploy Website to AWS EC2
+﻿name: EC2 Website Deployment
 
 on:
   push:
     branches:
       - main
+
   workflow_dispatch:
 
 jobs:
   deploy:
     name: Deploy Website
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 5
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Runner Information
+      - name: Display Runner Information
         run: |
-          echo "Self Hosted Runner Connected"
-          hostname
-          whoami
-          date
+          echo "=================================="
+          echo "EC2 SELF HOSTED RUNNER"
+          echo "=================================="
+          echo "Hostname: $(hostname)"
+          echo "User: $(whoami)"
+          echo "OS: $(uname -s)"
+          echo "Date: $(date)"
 
-      - name: Validate Files
+      - name: Validate Website Files
         run: |
+          set -e
           test -f index.html
           test -f style.css
-          echo "Validation successful"
+          echo "HTML and CSS validation successful"
+
+      - name: Deploy Website to Apache
+        run: |
+          set -e
+
+          DEPLOY_PATH="/var/www/html"
+
+          if [ ! -d "$DEPLOY_PATH" ]; then
+            echo "Apache deployment directory missing"
+            exit 1
+          fi
+
+          if [ ! -w "$DEPLOY_PATH" ]; then
+            echo "Runner does not have deployment permissions"
+            exit 1
+          fi
+
+          install -m 644 index.html "$DEPLOY_PATH/index.html"
+          install -m 644 style.css "$DEPLOY_PATH/style.css"
+
+          echo "Website files deployed successfully"
+
+      - name: Verify Apache Deployment
+        run: |
+          set -e
+
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/)
+
+          echo "HTTP Status: $HTTP_STATUS"
+
+          test "$HTTP_STATUS" = "200"
+
+          echo "Deployment successful!"
