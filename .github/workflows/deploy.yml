@@ -1,0 +1,29 @@
+﻿name: Deploy Website to AWS EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Website
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Runner Information
+        run: |
+          echo "Self Hosted Runner Connected"
+          hostname
+          whoami
+          date
+
+      - name: Validate Files
+        run: |
+          test -f index.html
+          test -f style.css
+          echo "Validation successful"
